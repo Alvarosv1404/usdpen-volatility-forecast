@@ -1,47 +1,95 @@
-# Pronóstico de volatilidad USD/PEN
+# Pronóstico de volatilidad USD/PEN a 5 días
 
-Proyecto end-to-end de Machine Learning para pronosticar la volatilidad realizada anualizada del tipo de cambio **USD/PEN** durante los próximos 5 días hábiles.
+Proyecto de Machine Learning para estimar la volatilidad realizada anualizada del tipo de cambio **USD/PEN** durante los próximos 5 días hábiles.
 
-## Problema
+La aplicación entrega:
 
-La volatilidad USD/PEN afecta:
+- Una estimación puntual de volatilidad anualizada.
+- Un intervalo conformal 90%.
+- Estado de drift.
+- Gráfica histórica del tipo de cambio USD/PEN.
+- Gráfica de volatilidad realizada histórica y proyección T+5.
+- API FastAPI con Swagger.
 
-- Tesorería empresarial.
-- Importadores y exportadores.
-- Coberturas cambiarias.
-- Riesgo de mercado.
-- Gestión de liquidez.
-- Precio de contratos y presupuestos en dólares.
+## Demostración
 
-Este proyecto estima una volatilidad futura esperada. No predice el tipo de cambio USD/PEN, no garantiza un rango futuro y no reemplaza VaR, límites de riesgo ni políticas de cobertura.
-
-## Objetivo
-
-Pronosticar la volatilidad realizada anualizada a 5 días hábiles:
+Página web:
 
 ```text
-volatilidad anualizada = desviación estándar de retornos logarítmicos futuros × sqrt(252)
+https://usdpen-volatility-forecast.vercel.app
 ```
 
-El target usa exactamente los retornos `t+1` a `t+5`.
+Swagger API:
 
-## Datos
+```text
+https://usdpen-volatility-forecast.vercel.app/api/docs
+```
 
-Datos diarios descargados desde Yahoo Finance:
+Health check:
 
-- `PEN=X`: USD/PEN.
+```text
+https://usdpen-volatility-forecast.vercel.app/api/health
+```
+
+La URL de producción fue probada con HTTP 200.
+
+## Índice
+
+- [Comprensión del negocio](#comprensión-del-negocio)
+- [Comprensión de los datos](#comprensión-de-los-datos)
+- [Resultados](#resultados)
+- [Capturas](#capturas)
+- [Tecnologías](#tecnologías)
+- [Configuración](#configuración)
+- [Enfoque](#enfoque)
+- [Estado](#estado)
+- [Limitaciones](#limitaciones)
+- [Créditos](#créditos)
+
+## Comprensión del negocio
+
+El tipo de cambio USD/PEN afecta a empresas que compran, venden, importan o exportan con dólares estadounidenses. Una volatilidad mayor significa mayor incertidumbre sobre movimientos futuros del tipo de cambio.
+
+Este proyecto estima la volatilidad realizada anualizada esperada durante los próximos 5 días hábiles.
+
+La salida no predice el nivel futuro de USD/PEN. Tampoco produce:
+
+- Un VaR.
+- Una garantía de rango.
+- Una recomendación automática de cobertura.
+- Una predicción diaria del tipo de cambio.
+
+El resultado sirve como indicador de riesgo cambiario para análisis, monitoreo y gestión de exposición.
+
+### Usuarios potenciales
+
+- Tesorerías empresariales.
+- Importadores y exportadores.
+- Empresas con deuda en dólares.
+- Analistas de riesgo cambiario.
+- Analistas económicos y financieros.
+
+## Comprensión de los datos
+
+Los datos diarios se descargan desde Yahoo Finance:
+
+- `PEN=X`: tipo de cambio USD/PEN.
 - `^VIX`: índice de volatilidad CBOE.
 - `DX-Y.NYB`: índice del dólar estadounidense.
 - `CL=F`: futuros de petróleo WTI.
 - `^TNX`: rendimiento del Treasury estadounidense a 10 años.
 
-La descarga requiere internet. Los datos pueden tener revisiones, calendarios diferentes y observaciones faltantes.
+El target se construye con retornos logarítmicos futuros de USD/PEN:
 
-## Limpieza
+```text
+volatilidad anualizada = desviación estándar de retornos logarítmicos futuros × sqrt(252)
+```
 
-Se reemplazan saltos diarios USD/PEN mayores al 10% con el último valor válido. Esto evita que errores de fuente se conviertan en volatilidad extrema artificial.
+Se usa exactamente el período `t+1` hasta `t+5`.
 
-## Features
+Las variables externas usan valores rezagados para evitar incorporar información futura.
+
+### Features
 
 - Retorno logarítmico lag 1.
 - Retorno logarítmico lag 5.
@@ -60,92 +108,204 @@ Se reemplazan saltos diarios USD/PEN mayores al 10% con el último valor válido
 - Cambio lag 1 del Treasury 10 años.
 - Nivel lag 1 del Treasury 10 años.
 
-Todas las variables externas usan valores lagged para evitar usar información futura.
+### Limpieza
 
-## Modelado
-
-Modelos comparados:
-
-- Ridge.
-- Random Forest.
-- Gradient Boosting.
-- XGBoost.
-
-Validación:
-
-- Separación cronológica.
-- `TimeSeriesSplit`.
-- Selección por RMSE de validación.
-- Reentrenamiento con train + validation.
-- Evaluación final en test.
-
-Baseline:
-
-- Volatilidad rolling 21 días.
+Se reemplazan saltos diarios USD/PEN mayores al 10% por el último valor válido. Esto evita que errores de fuente produzcan volatilidad artificial extrema.
 
 ## Resultados
 
-Modelo ganador:
+### Modelo ganador
 
-```text
-Gradient Boosting
-learning_rate = 0.03
-max_depth = 2
-n_estimators = 100
-```
+- Gradient Boosting
+- `learning_rate = 0.03`
+- `max_depth = 2`
+- `n_estimators = 100`
 
-Validación:
+### Validación temporal
 
 - Gradient Boosting RMSE: 0.09831
 - Gradient Boosting MAE: 0.08336
 
-Test:
+### Test
 
 - Gradient Boosting RMSE: 0.10559
 - Gradient Boosting MAE: 0.08347
 
-Baseline 21 días en test:
+### Baseline 21 días
 
-- RMSE: 0.08559
-- MAE: 0.06636
+- Test RMSE: 0.08559
+- Test MAE: 0.06636
 
-El baseline 21 días fue mejor en el test reciente. El modelo Gradient Boosting ganó la validación temporal, pero esto no demuestra superioridad permanente.
+El baseline 21 días fue mejor en el test reciente. Gradient Boosting ganó la validación temporal, pero esto no demuestra superioridad permanente.
 
-Backtesting walk-forward:
+### Backtesting walk-forward
 
 - 36 ventanas.
 - Mean RMSE: 0.09765.
 - Mean MAE: 0.08275.
 
-## Intervalo conformal 90%
+### Intervalo conformal 90%
 
-El endpoint `/api/predict` devuelve:
+La API devuelve:
 
 - Volatilidad anualizada prevista.
 - Intervalo 90% inferior.
 - Intervalo 90% superior.
 
+La prueba de producción respondió:
+
+```text
+Volatilidad prevista: 14.52%
+Intervalo 90%: 0.20%–28.84%
+```
+
 El intervalo se calcula con el cuantil 90% de residuos absolutos de validación. Es una estimación de incertidumbre, no una garantía.
 
-## Monitoreo de drift
+## Capturas
 
-El endpoint `/api/drift` compara:
+Las capturas se pueden guardar en:
 
-- Media de los últimos 60 días.
-- Media de entrenamiento.
-- Desviación estándar de entrenamiento.
+```text
+docs/screenshots/
+```
 
-Se considera drift cuando el z-score absoluto es mayor o igual a 2.0.
+Ejemplos recomendados:
 
-## API
+```text
+frontend.png
+prediccion.png
+grafica_usdpen.png
+grafica_volatilidad.png
+swagger.png
+health.png
+drift.png
+```
 
-Endpoints:
+Cuando estén disponibles, se pueden insertar así:
 
-- `GET /api/health`: estado del modelo.
-- `GET /api/features`: descripción del target y variables.
-- `POST /api/predict`: pronóstico.
-- `GET /api/drift`: monitoreo de drift.
-- `GET /api/docs`: documentación Swagger.
+```markdown
+### Página principal
+
+![Página principal](docs/screenshots/frontend.png)
+
+### Predicción e intervalo 90%
+
+![Predicción](docs/screenshots/prediccion.png)
+
+### Tipo de cambio observado
+
+![USD/PEN observado](docs/screenshots/grafica_usdpen.png)
+
+### Volatilidad realizada y proyección T+5
+
+![Proyección de volatilidad](docs/screenshots/grafica_volatilidad.png)
+
+### Swagger
+
+![Swagger API](docs/screenshots/swagger.png)
+```
+
+Actualmente las capturas no están incluidas en el repositorio. La URL de producción permite revisar la interfaz directamente.
+
+## Tecnologías
+
+- Python 3.12
+- pandas
+- NumPy
+- scikit-learn
+- Gradient Boosting
+- joblib
+- FastAPI
+- Pydantic
+- Vercel
+- JavaScript
+- HTML/CSS
+- Canvas API
+- Yahoo Finance
+- Git/GitHub
+- Docker
+- pytest
+
+El modelo se entrenó con Python 3.12 y scikit-learn 1.10 para mantener compatibilidad con Vercel.
+
+## Configuración
+
+### Requisitos
+
+- Python 3.12
+- Git
+- Internet
+- Opcional: Docker
+
+### Crear entorno
+
+```powershell
+py -3.12 -m venv .venv
+.\.venv\Scripts\python.exe -m pip install -r requirements.txt
+```
+
+### Entrenar
+
+```powershell
+.\.venv\Scripts\python.exe train.py
+```
+
+### Ejecutar API local
+
+```powershell
+.\.venv\Scripts\python.exe -m uvicorn predict:app --host 127.0.0.1 --port 8000
+```
+
+Abrir:
+
+```text
+http://127.0.0.1:8000/
+http://127.0.0.1:8000/api/docs
+```
+
+### Ejecutar tests
+
+```powershell
+.\.venv\Scripts\python.exe -m pytest -q
+```
+
+### Docker
+
+```powershell
+docker build -t usdpen-volatility .
+docker run --rm -p 8000:8000 usdpen-volatility
+```
+
+### Vercel
+
+Archivos principales:
+
+- `api/index.py`: entrada Python/ASGI.
+- `vercel.json`: rutas de API y página.
+- `index.html`: frontend español.
+- `models/usd_pen_volatility.joblib`: modelo.
+- `requirements.txt`: dependencias Python.
+- `runtime.txt`: Python 3.12.
+
+Configuración:
+
+1. Importar el repositorio GitHub.
+2. Framework preset: FastAPI.
+3. Root Directory: raíz del proyecto.
+4. Build command: vacío.
+5. Output directory: vacío.
+6. Deploy.
+
+La página estará en `/`.
+
+API:
+
+- `/api/health`
+- `/api/features`
+- `/api/history`
+- `/api/predict`
+- `/api/drift`
+- `/api/docs`
 
 Request de ejemplo:
 
@@ -155,106 +315,80 @@ Request de ejemplo:
 }
 ```
 
-## Página web
+## Enfoque
 
-`index.html` contiene una página visual en español con:
+1. Descarga de datos USD/PEN y variables externas.
+2. Conversión a retornos logarítmicos.
+3. Construcción del target futuro 5D.
+4. Creación de features lagged y rolling.
+5. Limpieza de saltos extremos USD/PEN.
+6. Separación cronológica train/validation/test.
+7. Comparación de Ridge, Random Forest, Gradient Boosting y XGBoost.
+8. Selección por RMSE de validación.
+9. Reentrenamiento con train + validation.
+10. Evaluación final en test.
+11. Backtesting walk-forward.
+12. Intervalo conformal 90%.
+13. Monitoreo de drift.
+14. API FastAPI.
+15. Frontend en Vercel.
 
-- Predicción actual.
-- Intervalo 90%.
-- Estado de API.
-- Estado de drift.
-- Interpretación económica.
+## Estado
 
-La página usa `/api/predict`, `/api/health` y `/api/drift`.
+Publicado en producción en Vercel.
 
-## Ejecutar localmente
+Estado actual:
 
-```powershell
-py -3.12 -m venv .venv
-.\.venv\Scripts\python.exe -m pip install -r requirements.txt
-.\.venv\Scripts\python.exe train.py
-.\.venv\Scripts\python.exe eda.py
-.\.venv\Scripts\python.exe backtest.py
-.\.venv\Scripts\python.exe -m pytest -q
-.\.venv\Scripts\python.exe -m uvicorn predict:app --host 127.0.0.1 --port 8000
-```
+- API funcionando.
+- Página web funcionando.
+- Swagger funcionando.
+- Modelo compatible con Python 3.12.
+- `/api/health` verificada.
+- `/api/features` verificada.
+- `/api/history` verificada.
+- `/api/predict` verificada.
+- `/api/drift` verificada.
+- `/api/docs` verificada.
+- Tests básicos aprobados.
 
-Swagger local:
+Mejoras futuras:
 
-```text
-http://127.0.0.1:8000/api/docs
-```
-
-## Docker
-
-```powershell
-docker build -t usdpen-volatility .
-docker run --rm -p 8000:8000 usdpen-volatility
-```
-
-## Vercel
-
-Producción verificada:
-
-```text
-https://usdpen-volatility-forecast.vercel.app
-```
-
-Endpoints verificados con HTTP 200:
-
-- `/api/health`
-- `/api/features`
-- `/api/history`
-- `/api/predict`
-- `/api/drift`
-- `/api/docs`
-
-La predicción de prueba respondió 14.52% anualizado con intervalo 90% de 0.20%–28.84%.
-
-Archivos:
-
-- `api/index.py`: entrada Python/ASGI.
-- `vercel.json`: rutas de API y página.
-- `index.html`: frontend español.
-- `models/usd_pen_volatility.joblib`: modelo.
-
-En Vercel:
-
-1. Importar el repositorio GitHub.
-2. Framework preset: FastAPI.
-3. Root directory: raíz del proyecto.
-4. Build command: vacío.
-5. Output directory: vacío.
-6. Deploy.
-
-La página estará en `/`.
-La API estará en `/api/health`, `/api/features`, `/api/history`, `/api/predict`, `/api/drift` y `/api/docs`.
-
-## Render
-
-`render.yaml` permite desplegar el Dockerfile como Web Service. Render es una alternativa para el backend FastAPI.
-
-## Notebook
-
-`notebook.ipynb` contiene:
-
-- Descarga de datos.
-- Feature engineering.
-- Target futuro.
-- Separación cronológica.
-- Comparación de modelos.
-- EDA visual.
-- Correlaciones.
-- Validación temporal.
+- Caché de Yahoo Finance.
+- Reentrenamiento programado.
+- Intervalos calibrados.
+- Monitoring de drift persistente.
+- Modelo separado para nivel futuro USD/PEN.
 
 ## Limitaciones
 
 - Yahoo Finance puede revisar datos.
 - Los mercados tienen calendarios diferentes.
-- El modelo no tiene incertidumbre calibrada completa.
+- El modelo no predice el nivel futuro USD/PEN.
 - El intervalo conformal no es VaR.
-- El modelo usa un target de volatilidad realizada futura, no volatilidad implícita.
-- El test reciente puede favorecer el baseline 21 días.
+- El modelo no tiene incertidumbre calibrada completa.
+- El test reciente favoreció el baseline 21 días.
 - El API depende de internet.
-- El frontend no verifica la calidad económica del dato actual.
-- Un sistema productivo necesitaría monitoreo, retraining, registro de modelo y alertas.
+- El frontend no verifica automáticamente la calidad económica del dato actual.
+- El modelo usa una volatilidad realizada futura, no volatilidad implícita.
+
+## Créditos
+
+Autor:
+
+- Alvaro
+
+Datos:
+
+- Yahoo Finance
+
+Tecnologías:
+
+- FastAPI
+- scikit-learn
+- pandas
+- NumPy
+- Vercel
+- GitHub
+- Docker
+
+Proyecto desarrollado como proyecto de portfolio económico y analista de riesgo cambiario.
