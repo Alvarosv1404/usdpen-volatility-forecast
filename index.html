@@ -3,7 +3,8 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Pronóstico de volatilidad USD/PEN</title>
+  <title>USD/PEN | Pronóstico de volatilidad</title>
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Ccircle cx='32' cy='32' r='30' fill='%2338d9a9'/%3E%3Ctext x='32' y='40' text-anchor='middle' font-family='Arial,sans-serif' font-size='24' font-weight='700' fill='%2307111f'%3ER%3C/text%3E%3C/svg%3E">
   <style>
     :root { color-scheme: dark; --fondo:#07111f; --panel:#111d2d; --texto:#eef4ff; --muted:#9fb0c5; --verde:#38d9a9; --amarillo:#f7c948; --rojo:#ff6b6b; }
     * { box-sizing: border-box; }
@@ -11,6 +12,8 @@
     main { width:min(980px,92vw); margin:40px auto; }
     header { margin-bottom:28px; }
     h1 { font-size:clamp(2rem,5vw,3.8rem); margin:0 0 12px; }
+    .marca { display:flex; align-items:center; gap:14px; margin-bottom:18px; }
+    .logo { width:68px; height:68px; }
     p { line-height:1.55; color:var(--muted); }
     .grid { display:grid; grid-template-columns:repeat(auto-fit,minmax(240px,1fr)); gap:18px; }
     .panel { background:rgba(17,29,45,.92); border:1px solid #263d57; border-radius:18px; padding:22px; box-shadow:0 14px 38px #0005; }
@@ -23,13 +26,33 @@
     .error { color:var(--rojo); }
     ul { padding-left:20px; color:var(--muted); }
     footer { margin-top:28px; color:var(--muted); font-size:.9rem; }
+    .grafica-panel { margin-top:18px; }
+    .grafica-cabecera { display:flex; justify-content:space-between; gap:20px; align-items:flex-end; flex-wrap:wrap; }
+    .grafica-cabecera h2 { margin-bottom:6px; }
+    .grafica-cabecera p { margin:0; }
+    .tipo-proyeccion { display:inline-block; margin-top:10px; padding:7px 10px; border-radius:99px; background:#17372f; color:#38d9a9; font-weight:700; font-size:.86rem; }
+    .actual { color:var(--verde); font-size:1.35rem; font-weight:700; }
+    canvas { width:100%; height:330px; display:block; margin-top:18px; background:#0b1725; border-radius:12px; }
+    #graficaVolatilidad { height:360px; }
+    .nota-grafica { font-size:.86rem; margin-bottom:0; }
   </style>
 </head>
 <body>
 <main>
   <header>
+    <div class="marca">
+      <svg class="logo" viewBox="0 0 100 100" role="img" aria-label="Logo USD/PEN">
+        <circle cx="50" cy="50" r="47" fill="#38d9a9"/>
+        <path d="M28 30h24c11 0 18 6 18 15 0 7-4 12-11 14l13 15H59L48 61H40v13H28V30zm12 11v10h11c4 0 7-2 7-5s-3-5-7-5H40z" fill="#07111f"/>
+        <path d="M68 22l8 8-8 8-8-8 8-8z" fill="#f7c948"/>
+      </svg>
+      <div>
+        <strong>Riesgo cambiario USD/PEN</strong><br>
+        <span style="color:#9fb0c5">Pronóstico de volatilidad a 5 días</span>
+      </div>
+    </div>
     <h1>Pronóstico de volatilidad USD/PEN</h1>
-    <p>Estimación de volatilidad realizada anualizada durante los próximos 5 días de trading, usando datos recientes USD/PEN y variables financieras externas.</p>
+    <p>Estimación de volatilidad realizada anualizada durante los próximos 5 días hábiles, usando datos recientes USD/PEN y variables financieras externas.</p>
   </header>
 
   <section class="grid">
@@ -53,6 +76,32 @@
     </article>
   </section>
 
+  <section class="panel grafica-panel">
+    <div class="grafica-cabecera">
+      <div>
+        <h2>Tipo de cambio USD/PEN observado</h2>
+        <p>Últimos 120 días hábiles · soles por dólar estadounidense</p>
+        <span class="tipo-proyeccion">Tipo de proyección: volatilidad anualizada futura a 5 días hábiles</span>
+      </div>
+      <div id="actual" class="actual">-- PEN/USD</div>
+    </div>
+    <canvas id="grafica" width="1100" height="330" aria-label="Gráfica histórica del tipo de cambio USD/PEN"></canvas>
+    <p class="nota-grafica">La línea verde muestra el nivel observado de USD/PEN. Esta gráfica contextualiza el tipo de cambio, pero no proyecta su nivel futuro.</p>
+  </section>
+
+  <section class="panel grafica-panel">
+    <div class="grafica-cabecera">
+      <div>
+        <h2>Volatilidad realizada y proyección a 5 días</h2>
+        <p>Volatilidad anualizada · historial 5D observado y pronóstico futuro</p>
+        <span class="tipo-proyeccion">Tipo de proyección: volatilidad realizada anualizada futura</span>
+      </div>
+      <div id="actualVolatilidad" class="actual">--% proyectado</div>
+    </div>
+    <canvas id="graficaVolatilidad" width="1100" height="360" aria-label="Gráfica de volatilidad realizada histórica y proyección a 5 días"></canvas>
+    <p class="nota-grafica">La línea verde muestra volatilidad realizada histórica de ventanas de 5 días. El conector rojo visual une el último valor realizado con el punto T+5. Ese punto representa la volatilidad anualizada agregada proyectada para los próximos 5 días hábiles; la banda amarilla vertical representa el intervalo 90%. El conector no representa una trayectoria diaria.</p>
+  </section>
+
   <section class="panel" style="margin-top:18px">
     <h2>Interpretación económica</h2>
     <ul>
@@ -63,7 +112,7 @@
     </ul>
   </section>
 
-  <footer>Proyecto de Machine Learning Zoomcamp · USD/PEN · Horizonte 5 días · Datos Yahoo Finance</footer>
+  <footer>USD/PEN · Volatilidad a 5 días · Datos Yahoo Finance</footer>
 </main>
 
 <script>
@@ -73,6 +122,225 @@ const intervalo = document.getElementById("intervalo");
 const interpretacion = document.getElementById("interpretacion");
 const estado = document.getElementById("estado");
 const drift = document.getElementById("drift");
+const grafica = document.getElementById("grafica");
+const actual = document.getElementById("actual");
+const graficaVolatilidad = document.getElementById("graficaVolatilidad");
+const actualVolatilidad = document.getElementById("actualVolatilidad");
+let datosHistoricos = [];
+let proyeccionActual = null;
+
+function dibujarGrafica(datos) {
+  const contexto = grafica.getContext("2d");
+  const ancho = grafica.width;
+  const alto = grafica.height;
+  const margen = {izquierdo:70, derecho:28, superior:24, inferior:48};
+  const internoAncho = ancho - margen.izquierdo - margen.derecho;
+  const internoAlto = alto - margen.superior - margen.inferior;
+  const valores = datos.map(item => item.valor);
+  const minimo = Math.min(...valores);
+  const maximo = Math.max(...valores);
+  const rango = Math.max(maximo - minimo, 0.01);
+  const bajo = minimo - rango * 0.08;
+  const altoRango = maximo + rango * 0.08;
+
+  contexto.clearRect(0, 0, ancho, alto);
+  contexto.fillStyle = "#0b1725";
+  contexto.fillRect(0, 0, ancho, alto);
+  contexto.font = "14px Arial";
+  contexto.lineWidth = 1;
+
+  for (let indice = 0; indice <= 4; indice++) {
+    const y = margen.superior + internoAlto * indice / 4;
+    const valor = altoRango - (altoRango - bajo) * indice / 4;
+    contexto.strokeStyle = "#263d57";
+    contexto.beginPath();
+    contexto.moveTo(margen.izquierdo, y);
+    contexto.lineTo(ancho - margen.derecho, y);
+    contexto.stroke();
+    contexto.fillStyle = "#9fb0c5";
+    contexto.textAlign = "right";
+    contexto.fillText(valor.toFixed(3), margen.izquierdo - 10, y + 5);
+  }
+
+  const posicionesX = datos.map((_, indice) => margen.izquierdo + internoAncho * indice / Math.max(datos.length - 1, 1));
+  const posicionesY = valores.map(valor => margen.superior + internoAlto * (altoRango - valor) / (altoRango - bajo));
+
+  contexto.strokeStyle = "#38d9a9";
+  contexto.lineWidth = 3;
+  contexto.beginPath();
+  posicionesX.forEach((x, indice) => {
+    if (indice === 0) contexto.moveTo(x, posicionesY[indice]);
+    else contexto.lineTo(x, posicionesY[indice]);
+  });
+  contexto.stroke();
+
+  const ultimoX = posicionesX[posicionesX.length - 1];
+  const ultimoY = posicionesY[posicionesY.length - 1];
+  contexto.fillStyle = "#f7c948";
+  contexto.beginPath();
+  contexto.arc(ultimoX, ultimoY, 6, 0, Math.PI * 2);
+  contexto.fill();
+
+  contexto.fillStyle = "#9fb0c5";
+  contexto.textAlign = "left";
+  contexto.fillText(datos[0].fecha, margen.izquierdo, alto - 18);
+  contexto.textAlign = "right";
+  contexto.fillText(datos[datos.length - 1].fecha, ancho - margen.derecho, alto - 18);
+  contexto.textAlign = "center";
+  contexto.fillText("Fecha", margen.izquierdo + internoAncho / 2, alto - 2);
+  contexto.save();
+  contexto.translate(16, margen.superior + internoAlto / 2);
+  contexto.rotate(-Math.PI / 2);
+  contexto.fillText("PEN por USD", 0, 0);
+  contexto.restore();
+
+}
+
+function diasHabilesDesde(fecha, cantidad) {
+  const salida = [];
+  const actual = new Date(fecha + "T00:00:00Z");
+  while (salida.length < cantidad) {
+    actual.setUTCDate(actual.getUTCDate() + 1);
+    const dia = actual.getUTCDay();
+    if (dia !== 0 && dia !== 6) salida.push(new Date(actual));
+  }
+  return salida;
+}
+
+function dibujarVolatilidad(datos, proyeccion) {
+  const contexto = graficaVolatilidad.getContext("2d");
+  const ancho = graficaVolatilidad.width;
+  const alto = graficaVolatilidad.height;
+  const margen = {izquierdo:76, derecho:28, superior:28, inferior:52};
+  const internoAncho = ancho - margen.izquierdo - margen.derecho;
+  const internoAlto = alto - margen.superior - margen.inferior;
+  const retornos = [];
+  for (let indice = 1; indice < datos.length; indice++) {
+    retornos.push(Math.log(datos[indice].valor / datos[indice - 1].valor));
+  }
+  const volatilidad = [];
+  for (let indice = 4; indice < retornos.length; indice++) {
+    const ventana = retornos.slice(indice - 4, indice + 1);
+    const media = ventana.reduce((a, b) => a + b, 0) / ventana.length;
+    const suma = ventana.reduce((total, valor) => total + Math.pow(valor - media, 2), 0);
+    const desviacion = Math.sqrt(suma / (ventana.length - 1));
+    volatilidad.push({
+      fecha: datos[indice + 1].fecha,
+      valor: desviacion * Math.sqrt(252)
+    });
+  }
+  const reciente = volatilidad.slice(-60);
+  if (reciente.length < 2 || !proyeccion) return;
+
+  const valores = reciente.map(item => item.valor);
+  const minimo = Math.min(...valores, proyeccion.inferior / 100);
+  const maximo = Math.max(...valores, proyeccion.superior / 100);
+  const rango = Math.max(maximo - minimo, 0.01);
+  const bajo = Math.max(0, minimo - rango * 0.12);
+  const altoRango = maximo + rango * 0.12;
+  const x = indice => margen.izquierdo + internoAncho * indice / (reciente.length + 5);
+  const y = valor => margen.superior + internoAlto * (altoRango - valor) / (altoRango - bajo);
+
+  contexto.clearRect(0, 0, ancho, alto);
+  contexto.fillStyle = "#0b1725";
+  contexto.fillRect(0, 0, ancho, alto);
+  contexto.font = "14px Arial";
+
+  for (let indice = 0; indice <= 4; indice++) {
+    const posicionY = margen.superior + internoAlto * indice / 4;
+    const valor = altoRango - (altoRango - bajo) * indice / 4;
+    contexto.strokeStyle = "#263d57";
+    contexto.beginPath();
+    contexto.moveTo(margen.izquierdo, posicionY);
+    contexto.lineTo(ancho - margen.derecho, posicionY);
+    contexto.stroke();
+    contexto.fillStyle = "#9fb0c5";
+    contexto.textAlign = "right";
+    contexto.fillText((valor * 100).toFixed(1) + "%", margen.izquierdo - 10, posicionY + 5);
+  }
+
+  contexto.strokeStyle = "#38d9a9";
+  contexto.lineWidth = 3;
+  contexto.beginPath();
+  reciente.forEach((item, indice) => {
+    if (indice === 0) contexto.moveTo(x(indice), y(item.valor));
+    else contexto.lineTo(x(indice), y(item.valor));
+  });
+  contexto.stroke();
+
+  const actualX = x(reciente.length - 1);
+  const finProyeccion = x(reciente.length + 4);
+  const valorPrevisto = proyeccion.volatilidad / 100;
+  const inferior = proyeccion.inferior / 100;
+  const superior = proyeccion.superior / 100;
+  contexto.fillStyle = "#f7c94855";
+  contexto.fillRect(finProyeccion - 10, y(superior), 20, y(inferior) - y(superior));
+  contexto.strokeStyle = "#38d9a9";
+  contexto.lineWidth = 1;
+  contexto.setLineDash([5, 5]);
+  contexto.beginPath();
+  contexto.moveTo(actualX, margen.superior);
+  contexto.lineTo(actualX, margen.superior + internoAlto);
+  contexto.stroke();
+  contexto.setLineDash([]);
+  contexto.fillStyle = "#38d9a9";
+  contexto.font = "700 11px Arial";
+  contexto.textAlign = "center";
+  contexto.fillText("ACTUAL", actualX, margen.superior + 14);
+  contexto.fillText((reciente[reciente.length - 1].valor * 100).toFixed(2) + "%", actualX, margen.superior + 30);
+
+  contexto.strokeStyle = "#ff5757";
+  contexto.lineWidth = 3;
+  contexto.setLineDash([9, 7]);
+  contexto.beginPath();
+  contexto.moveTo(actualX, y(reciente[reciente.length - 1].valor));
+  contexto.lineTo(finProyeccion, y(valorPrevisto));
+  contexto.stroke();
+  contexto.setLineDash([]);
+
+  contexto.fillStyle = "#ff5757";
+  contexto.beginPath();
+  contexto.arc(finProyeccion, y(valorPrevisto), 6, 0, Math.PI * 2);
+  contexto.fill();
+  contexto.fillStyle = "#ff5757";
+  contexto.font = "700 15px Arial";
+  contexto.textAlign = "center";
+  contexto.fillText("PROYECCIÓN 5D", finProyeccion, y(valorPrevisto) - 18);
+  contexto.fillStyle = "#eef4ff";
+  contexto.font = "700 16px Arial";
+  contexto.fillText(proyeccion.volatilidad.toFixed(2) + "%", finProyeccion, y(valorPrevisto) + 23);
+
+  contexto.fillStyle = "#9fb0c5";
+  contexto.font = "12px Arial";
+  contexto.textAlign = "left";
+  contexto.fillText(reciente[0].fecha, margen.izquierdo, alto - 18);
+  contexto.textAlign = "right";
+  contexto.fillText(diasHabilesDesde(datos[datos.length - 1].fecha, 5)[4].toISOString().slice(0, 10), ancho - margen.derecho, alto - 18);
+  contexto.textAlign = "center";
+  contexto.fillText("Fecha", margen.izquierdo + internoAncho / 2, alto - 2);
+  contexto.save();
+  contexto.translate(18, margen.superior + internoAlto / 2);
+  contexto.rotate(-Math.PI / 2);
+  contexto.fillText("Volatilidad anualizada", 0, 0);
+  contexto.restore();
+}
+
+async function cargarGrafica() {
+  try {
+    const respuesta = await fetch("/api/history");
+    if (!respuesta.ok) throw new Error("Historial no disponible");
+    const datos = await respuesta.json();
+    if (!datos.datos || datos.datos.length < 2) throw new Error("Datos históricos insuficientes");
+    datosHistoricos = datos.datos;
+    dibujarGrafica(datosHistoricos);
+    if (proyeccionActual) dibujarVolatilidad(datosHistoricos, proyeccionActual);
+    const ultimo = datos.datos[datos.datos.length - 1].valor;
+    actual.textContent = ultimo.toFixed(4) + " PEN/USD";
+  } catch (error) {
+    actual.textContent = "Historial no disponible";
+    actual.className = "actual error";
+  }
+}
 
 async function actualizar() {
   boton.disabled = true;
@@ -86,8 +354,16 @@ async function actualizar() {
     if (!respuesta.ok) throw new Error("La API no respondió correctamente");
     const datos = await respuesta.json();
     prediccion.textContent = datos.volatilidad_anualizada_prevista_pct.toFixed(2) + "%";
+    actualVolatilidad.textContent = datos.volatilidad_anualizada_prevista_pct.toFixed(2) + "% proyectado";
     intervalo.textContent = datos.intervalo_90_inferior_pct.toFixed(2) + "% a " + datos.intervalo_90_superior_pct.toFixed(2) + "%";
     interpretacion.textContent = datos.interpretacion;
+    proyeccionActual = {
+      volatilidad: datos.volatilidad_anualizada_prevista_pct,
+      inferior: datos.intervalo_90_inferior_pct,
+      superior: datos.intervalo_90_superior_pct
+    };
+    if (datosHistoricos.length > 1) dibujarGrafica(datosHistoricos);
+    if (datosHistoricos.length > 1) dibujarVolatilidad(datosHistoricos, proyeccionActual);
 
     const salud = await fetch("/api/health");
     const estadoDatos = await salud.json();
@@ -113,6 +389,7 @@ async function actualizar() {
 
 boton.addEventListener("click", actualizar);
 actualizar();
+cargarGrafica();
 </script>
 </body>
 </html>

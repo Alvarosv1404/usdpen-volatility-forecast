@@ -17,7 +17,7 @@ Este proyecto estima una volatilidad futura esperada. No predice el tipo de camb
 
 ## Objetivo
 
-Pronosticar la volatilidad realizada anualizada a 5 días:
+Pronosticar la volatilidad realizada anualizada a 5 días hábiles:
 
 ```text
 volatilidad anualizada = desviación estándar de retornos logarítmicos futuros × sqrt(252)

@@ -6,6 +6,7 @@ from pathlib import Path
 
 import joblib
 from fastapi import FastAPI, HTTPException
+from fastapi.responses import FileResponse
 from pydantic import BaseModel, Field
 
 from src.fxvol.data import download_market_data
@@ -44,23 +45,39 @@ def health():
     return {"estado": "ok", "par": "USD/PEN"}
 
 
+@app.get("/")
+def home():
+    return FileResponse(ROOT / "index.html", media_type="text/html")
+
+
 @app.get("/features")
 @app.get("/api/features")
 def features():
-    principales = []
-    for row in drift_table.head(5).to_dict("records"):
-        principales.append({
-            "variable": row["feature"],
-            "z_score": row["z_score"],
-            "z_absoluto": row["absolute_z"],
-            "drift": row["drifted"],
-        })
     return {
         "par": "USD/PEN",
         "objetivo": "volatilidad realizada anualizada durante los próximos 5 días de trading",
         "fuente": "Yahoo Finance",
         "variables_externas": ["VIX", "DXY", "WTI petróleo", "rendimiento Treasury estadounidense a 10 años"],
         "solicitud": {"horizonte_dias": 5},
+    }
+
+
+@app.get("/history")
+@app.get("/api/history")
+def history():
+    try:
+        data = download_market_data()
+        recent = data["usd_pen"].dropna().tail(120)
+    except Exception as exc:
+        raise HTTPException(503, f"Historial no disponible: {exc}") from exc
+    return {
+        "par": "USD/PEN",
+        "unidad": "soles por dólar",
+        "periodo_dias": int(len(recent)),
+        "datos": [
+            {"fecha": str(index.date()), "valor": round(float(value), 4)}
+            for index, value in recent.items()
+        ],
     }
 
 
@@ -83,7 +100,7 @@ def predict(request: PredictionRequest):
         "volatilidad_anualizada_prevista_pct": round(prediction * 100, 2),
         "intervalo_90_inferior_pct": round(max(0.0, prediction - quantile) * 100, 2),
         "intervalo_90_superior_pct": round((prediction + quantile) * 100, 2),
-        "interpretacion": "Volatilidad realizada anualizada esperada de los retornos logarítmicos USD/PEN durante los próximos 5 días de trading.",
+        "interpretacion": "Volatilidad realizada anualizada esperada de los retornos logarítmicos USD/PEN durante los próximos 5 días hábiles.",
     }
 
 
@@ -98,6 +115,14 @@ def drift():
         drifted = drift_table[drift_table["drifted"]]
     except Exception as exc:
         raise HTTPException(503, f"Monitoreo de drift no disponible: {exc}") from exc
+    principales = []
+    for row in drift_table.head(5).to_dict("records"):
+        principales.append({
+            "variable": row["feature"],
+            "z_score": row["z_score"],
+            "z_absoluto": row["absolute_z"],
+            "drift": row["drifted"],
+        })
     return {
         "ventana_dias": 60,
         "umbral_z_absoluto": 2.0,
