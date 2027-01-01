@@ -55,7 +55,7 @@ def home():
 def features():
     return {
         "par": "USD/PEN",
-        "objetivo": "volatilidad realizada anualizada durante los próximos 5 días de trading",
+        "objetivo": "volatilidad realizada anualizada durante los próximos 5 días hábiles",
         "fuente": "Yahoo Finance",
         "variables_externas": ["VIX", "DXY", "WTI petróleo", "rendimiento Treasury estadounidense a 10 años"],
         "solicitud": {"horizonte_dias": 5},

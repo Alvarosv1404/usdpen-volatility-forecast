@@ -1,6 +1,6 @@
 # Pronóstico de volatilidad USD/PEN
 
-Proyecto end-to-end de Machine Learning para pronosticar la volatilidad realizada anualizada del tipo de cambio **USD/PEN** durante los próximos 5 días de trading.
+Proyecto end-to-end de Machine Learning para pronosticar la volatilidad realizada anualizada del tipo de cambio **USD/PEN** durante los próximos 5 días hábiles.
 
 ## Problema
 
@@ -170,7 +170,7 @@ La página usa `/api/predict`, `/api/health` y `/api/drift`.
 ## Ejecutar localmente
 
 ```powershell
-py -3.14 -m venv .venv
+py -3.12 -m venv .venv
 .\.venv\Scripts\python.exe -m pip install -r requirements.txt
 .\.venv\Scripts\python.exe train.py
 .\.venv\Scripts\python.exe eda.py
@@ -194,6 +194,23 @@ docker run --rm -p 8000:8000 usdpen-volatility
 
 ## Vercel
 
+Producción verificada:
+
+```text
+https://usdpen-volatility-forecast.vercel.app
+```
+
+Endpoints verificados con HTTP 200:
+
+- `/api/health`
+- `/api/features`
+- `/api/history`
+- `/api/predict`
+- `/api/drift`
+- `/api/docs`
+
+La predicción de prueba respondió 14.52% anualizado con intervalo 90% de 0.20%–28.84%.
+
 Archivos:
 
 - `api/index.py`: entrada Python/ASGI.
@@ -204,14 +221,14 @@ Archivos:
 En Vercel:
 
 1. Importar el repositorio GitHub.
-2. Framework preset: Other.
+2. Framework preset: FastAPI.
 3. Root directory: raíz del proyecto.
 4. Build command: vacío.
 5. Output directory: vacío.
 6. Deploy.
 
 La página estará en `/`.
-La API estará en `/api/health`, `/api/features`, `/api/predict` y `/api/drift`.
+La API estará en `/api/health`, `/api/features`, `/api/history`, `/api/predict`, `/api/drift` y `/api/docs`.
 
 ## Render
 
