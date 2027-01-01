@@ -1,0 +1,11 @@
+{
+  "observations": 7361,
+  "start": "2001-08-12",
+  "end": "2026-12-23",
+  "target_mean": 0.1572029963224004,
+  "target_median": 0.14895476990136036,
+  "target_std": 0.12039119707630107,
+  "target_min": 0.0,
+  "target_max": 0.8747898231162324,
+  "missing_feature_count": 0
+}
