@@ -1,29 +1,176 @@
-# USD/PEN Volatility Forecast
+# Pronóstico de volatilidad USD/PEN
 
-End-to-end ML project for forecasting the annualized realized volatility of the **USD/PEN** exchange rate over the next five trading days.
+Proyecto end-to-end de Machine Learning para pronosticar la volatilidad realizada anualizada del tipo de cambio **USD/PEN** durante los próximos 5 días de trading.
 
-## Problem
+## Problema
 
-USD/PEN volatility matters for treasury management, import/export risk, FX hedging and market-risk monitoring. The project estimates expected 5-day realized volatility using recent USD/PEN returns, rolling volatility, VIX, DXY, WTI crude oil and US 10-year Treasury yield.
+La volatilidad USD/PEN afecta:
 
-The output is an estimate of future realized volatility, not a guaranteed range or a VaR number.
+- Tesorería empresarial.
+- Importadores y exportadores.
+- Coberturas cambiarias.
+- Riesgo de mercado.
+- Gestión de liquidez.
+- Precio de contratos y presupuestos en dólares.
 
-## Method
+Este proyecto estima una volatilidad futura esperada. No predice el tipo de cambio USD/PEN, no garantiza un rango futuro y no reemplaza VaR, límites de riesgo ni políticas de cobertura.
 
-- Download daily market data from Yahoo Finance.
-- Convert USD/PEN prices to log returns.
-- Create the target as annualized realized volatility over the next five trading days.
-- Create lagged returns, rolling volatility, momentum, range and external-market features.
-- Use chronological train/validation/test splits.
-- Tune Ridge, Random Forest, Gradient Boosting and XGBoost with `TimeSeriesSplit`.
-- Select the model with the lowest validation RMSE.
-- Refit the winner on train + validation and evaluate it on the test period.
-- Save the final model to `models/usd_pen_volatility.joblib`.
+## Objetivo
 
-## Run
+Pronosticar la volatilidad realizada anualizada a 5 días:
+
+```text
+volatilidad anualizada = desviación estándar de retornos logarítmicos futuros × sqrt(252)
+```
+
+El target usa exactamente los retornos `t+1` a `t+5`.
+
+## Datos
+
+Datos diarios descargados desde Yahoo Finance:
+
+- `PEN=X`: USD/PEN.
+- `^VIX`: índice de volatilidad CBOE.
+- `DX-Y.NYB`: índice del dólar estadounidense.
+- `CL=F`: futuros de petróleo WTI.
+- `^TNX`: rendimiento del Treasury estadounidense a 10 años.
+
+La descarga requiere internet. Los datos pueden tener revisiones, calendarios diferentes y observaciones faltantes.
+
+## Limpieza
+
+Se reemplazan saltos diarios USD/PEN mayores al 10% con el último valor válido. Esto evita que errores de fuente se conviertan en volatilidad extrema artificial.
+
+## Features
+
+- Retorno logarítmico lag 1.
+- Retorno logarítmico lag 5.
+- Volatilidad rolling 5 días.
+- Volatilidad rolling 21 días.
+- Volatilidad rolling 63 días.
+- Retorno absoluto lag 1.
+- Rango 21 días.
+- Momentum 21 días.
+- Cambio lag 1 de VIX.
+- Nivel lag 1 de VIX.
+- Cambio lag 1 de DXY.
+- Nivel lag 1 de DXY.
+- Cambio lag 1 de petróleo.
+- Nivel lag 1 de petróleo.
+- Cambio lag 1 del Treasury 10 años.
+- Nivel lag 1 del Treasury 10 años.
+
+Todas las variables externas usan valores lagged para evitar usar información futura.
+
+## Modelado
+
+Modelos comparados:
+
+- Ridge.
+- Random Forest.
+- Gradient Boosting.
+- XGBoost.
+
+Validación:
+
+- Separación cronológica.
+- `TimeSeriesSplit`.
+- Selección por RMSE de validación.
+- Reentrenamiento con train + validation.
+- Evaluación final en test.
+
+Baseline:
+
+- Volatilidad rolling 21 días.
+
+## Resultados
+
+Modelo ganador:
+
+```text
+Gradient Boosting
+learning_rate = 0.03
+max_depth = 2
+n_estimators = 100
+```
+
+Validación:
+
+- Gradient Boosting RMSE: 0.09831
+- Gradient Boosting MAE: 0.08336
+
+Test:
+
+- Gradient Boosting RMSE: 0.10559
+- Gradient Boosting MAE: 0.08347
+
+Baseline 21 días en test:
+
+- RMSE: 0.08559
+- MAE: 0.06636
+
+El baseline 21 días fue mejor en el test reciente. El modelo Gradient Boosting ganó la validación temporal, pero esto no demuestra superioridad permanente.
+
+Backtesting walk-forward:
+
+- 36 ventanas.
+- Mean RMSE: 0.09765.
+- Mean MAE: 0.08275.
+
+## Intervalo conformal 90%
+
+El endpoint `/api/predict` devuelve:
+
+- Volatilidad anualizada prevista.
+- Intervalo 90% inferior.
+- Intervalo 90% superior.
+
+El intervalo se calcula con el cuantil 90% de residuos absolutos de validación. Es una estimación de incertidumbre, no una garantía.
+
+## Monitoreo de drift
+
+El endpoint `/api/drift` compara:
+
+- Media de los últimos 60 días.
+- Media de entrenamiento.
+- Desviación estándar de entrenamiento.
+
+Se considera drift cuando el z-score absoluto es mayor o igual a 2.0.
+
+## API
+
+Endpoints:
+
+- `GET /api/health`: estado del modelo.
+- `GET /api/features`: descripción del target y variables.
+- `POST /api/predict`: pronóstico.
+- `GET /api/drift`: monitoreo de drift.
+- `GET /api/docs`: documentación Swagger.
+
+Request de ejemplo:
+
+```json
+{
+  "horizonte_dias": 5
+}
+```
+
+## Página web
+
+`index.html` contiene una página visual en español con:
+
+- Predicción actual.
+- Intervalo 90%.
+- Estado de API.
+- Estado de drift.
+- Interpretación económica.
+
+La página usa `/api/predict`, `/api/health` y `/api/drift`.
+
+## Ejecutar localmente
 
 ```powershell
-py -3.11 -m venv .venv
+py -3.14 -m venv .venv
 .\.venv\Scripts\python.exe -m pip install -r requirements.txt
 .\.venv\Scripts\python.exe train.py
 .\.venv\Scripts\python.exe eda.py
@@ -32,17 +179,11 @@ py -3.11 -m venv .venv
 .\.venv\Scripts\python.exe -m uvicorn predict:app --host 127.0.0.1 --port 8000
 ```
 
-Open `http://127.0.0.1:8000/docs`.
+Swagger local:
 
-Example request:
-
-```json
-{"horizon_days": 5}
+```text
+http://127.0.0.1:8000/api/docs
 ```
-
-The API downloads the latest available Yahoo Finance data, builds the current feature row and returns the predicted annualized volatility.
-
-The `/predict` response includes a 90% conformal interval. `/drift` compares the latest 60-day feature means against training reference means using absolute z-scores.
 
 ## Docker
 
@@ -51,27 +192,52 @@ docker build -t usdpen-volatility .
 docker run --rm -p 8000:8000 usdpen-volatility
 ```
 
-## Cloud deployment
+## Vercel
 
-`render.yaml` contains a Render Blueprint for the Docker service. Create a Render Web Service from this Blueprint, use the Free plan, and enable the `/health` health check. The actual cloud URL and deployment commit must be recorded after a real deployment. A Render account and repository URL are required for the actual deployment.
+Archivos:
 
-## Data
+- `api/index.py`: entrada Python/ASGI.
+- `vercel.json`: rutas de API y página.
+- `index.html`: frontend español.
+- `models/usd_pen_volatility.joblib`: modelo.
 
-Yahoo Finance tickers:
+En Vercel:
 
-- `PEN=X`: USD/PEN.
-- `^VIX`: CBOE Volatility Index.
-- `DX-Y.NYB`: U.S. Dollar Index.
-- `CL=F`: WTI crude oil futures.
-- `^TNX`: US 10-year Treasury yield.
+1. Importar el repositorio GitHub.
+2. Framework preset: Other.
+3. Root directory: raíz del proyecto.
+4. Build command: vacío.
+5. Output directory: vacío.
+6. Deploy.
 
-The project downloads data at runtime. Internet access is required for training and prediction.
+La página estará en `/`.
+La API estará en `/api/health`, `/api/features`, `/api/predict` y `/api/drift`.
 
-## Limitations
+## Render
 
-- Yahoo Finance data can contain revisions and missing observations.
-- FX markets and external markets have different calendars; the merge uses available dates and forward-fills.
-- The model uses point forecasts without calibrated uncertainty intervals.
-- The 5-day target is a proxy for realized volatility and is not a trading strategy.
-- The API cannot verify that the latest market data is free from revisions.
-- A production system should add retraining schedules, data-quality checks, monitoring and a model registry.
+`render.yaml` permite desplegar el Dockerfile como Web Service. Render es una alternativa para el backend FastAPI.
+
+## Notebook
+
+`notebook.ipynb` contiene:
+
+- Descarga de datos.
+- Feature engineering.
+- Target futuro.
+- Separación cronológica.
+- Comparación de modelos.
+- EDA visual.
+- Correlaciones.
+- Validación temporal.
+
+## Limitaciones
+
+- Yahoo Finance puede revisar datos.
+- Los mercados tienen calendarios diferentes.
+- El modelo no tiene incertidumbre calibrada completa.
+- El intervalo conformal no es VaR.
+- El modelo usa un target de volatilidad realizada futura, no volatilidad implícita.
+- El test reciente puede favorecer el baseline 21 días.
+- El API depende de internet.
+- El frontend no verifica la calidad económica del dato actual.
+- Un sistema productivo necesitaría monitoreo, retraining, registro de modelo y alertas.

@@ -1,0 +1,118 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Pronóstico de volatilidad USD/PEN</title>
+  <style>
+    :root { color-scheme: dark; --fondo:#07111f; --panel:#111d2d; --texto:#eef4ff; --muted:#9fb0c5; --verde:#38d9a9; --amarillo:#f7c948; --rojo:#ff6b6b; }
+    * { box-sizing: border-box; }
+    body { margin:0; font-family:Arial,sans-serif; background:linear-gradient(135deg,#07111f,#12263a); color:var(--texto); }
+    main { width:min(980px,92vw); margin:40px auto; }
+    header { margin-bottom:28px; }
+    h1 { font-size:clamp(2rem,5vw,3.8rem); margin:0 0 12px; }
+    p { line-height:1.55; color:var(--muted); }
+    .grid { display:grid; grid-template-columns:repeat(auto-fit,minmax(240px,1fr)); gap:18px; }
+    .panel { background:rgba(17,29,45,.92); border:1px solid #263d57; border-radius:18px; padding:22px; box-shadow:0 14px 38px #0005; }
+    .valor { font-size:2.7rem; font-weight:700; color:var(--verde); }
+    .rango { font-size:1.25rem; color:var(--amarillo); }
+    button { border:0; border-radius:12px; padding:14px 18px; font-size:1rem; font-weight:700; cursor:pointer; background:var(--verde); color:#062019; }
+    button:disabled { opacity:.6; cursor:not-allowed; }
+    .estado { display:inline-block; padding:6px 10px; border-radius:99px; background:#263d57; }
+    .alerta { color:var(--amarillo); }
+    .error { color:var(--rojo); }
+    ul { padding-left:20px; color:var(--muted); }
+    footer { margin-top:28px; color:var(--muted); font-size:.9rem; }
+  </style>
+</head>
+<body>
+<main>
+  <header>
+    <h1>Pronóstico de volatilidad USD/PEN</h1>
+    <p>Estimación de volatilidad realizada anualizada durante los próximos 5 días de trading, usando datos recientes USD/PEN y variables financieras externas.</p>
+  </header>
+
+  <section class="grid">
+    <article class="panel">
+      <h2>Predicción</h2>
+      <div id="prediccion" class="valor">--%</div>
+      <p id="interpretacion">Presiona el botón para actualizar la predicción.</p>
+      <button id="boton">Actualizar pronóstico</button>
+    </article>
+
+    <article class="panel">
+      <h2>Intervalo 90%</h2>
+      <div id="intervalo" class="rango">--% a --%</div>
+      <p>Intervalo conformal basado en residuos de validación temporal. No es una garantía ni un VaR.</p>
+    </article>
+
+    <article class="panel">
+      <h2>Estado del modelo</h2>
+      <div id="estado" class="estado">Sin verificar</div>
+      <p id="drift">El monitoreo de drift compara los últimos 60 días con las medias de entrenamiento.</p>
+    </article>
+  </section>
+
+  <section class="panel" style="margin-top:18px">
+    <h2>Interpretación económica</h2>
+    <ul>
+      <li>Una volatilidad mayor implica movimientos USD/PEN más amplios y mayor riesgo cambiario.</li>
+      <li>El resultado es una estimación puntual de volatilidad realizada futura, no una predicción del tipo de cambio.</li>
+      <li>El intervalo 90% muestra incertidumbre, pero no reemplaza límites de riesgo ni políticas de cobertura.</li>
+      <li>El drift advierte cambios en las variables, pero no confirma automáticamente que el modelo dejó de funcionar.</li>
+    </ul>
+  </section>
+
+  <footer>Proyecto de Machine Learning Zoomcamp · USD/PEN · Horizonte 5 días · Datos Yahoo Finance</footer>
+</main>
+
+<script>
+const boton = document.getElementById("boton");
+const prediccion = document.getElementById("prediccion");
+const intervalo = document.getElementById("intervalo");
+const interpretacion = document.getElementById("interpretacion");
+const estado = document.getElementById("estado");
+const drift = document.getElementById("drift");
+
+async function actualizar() {
+  boton.disabled = true;
+  boton.textContent = "Actualizando...";
+  try {
+    const respuesta = await fetch("/api/predict", {
+      method: "POST",
+      headers: {"Content-Type": "application/json"},
+      body: JSON.stringify({horizonte_dias: 5})
+    });
+    if (!respuesta.ok) throw new Error("La API no respondió correctamente");
+    const datos = await respuesta.json();
+    prediccion.textContent = datos.volatilidad_anualizada_prevista_pct.toFixed(2) + "%";
+    intervalo.textContent = datos.intervalo_90_inferior_pct.toFixed(2) + "% a " + datos.intervalo_90_superior_pct.toFixed(2) + "%";
+    interpretacion.textContent = datos.interpretacion;
+
+    const salud = await fetch("/api/health");
+    const estadoDatos = await salud.json();
+    estado.textContent = estadoDatos.estado === "ok" ? "API operativa" : "API con problema";
+
+    const respuestaDrift = await fetch("/api/drift");
+    const datosDrift = await respuestaDrift.json();
+    const cantidad = datosDrift.cantidad_variables_con_drift;
+    drift.textContent = cantidad === 0
+      ? "No se detectó drift significativo en las variables principales."
+      : "Se detectó drift significativo en " + cantidad + " variable(s): " + datosDrift.variables_con_drift.join(", ") + ".";
+    drift.className = cantidad === 0 ? "" : "alerta";
+  } catch (error) {
+    prediccion.textContent = "--%";
+    interpretacion.textContent = error.message;
+    interpretacion.className = "error";
+    estado.textContent = "API no disponible";
+  } finally {
+    boton.disabled = false;
+    boton.textContent = "Actualizar pronóstico";
+  }
+}
+
+boton.addEventListener("click", actualizar);
+actualizar();
+</script>
+</body>
+</html>

@@ -14,41 +14,58 @@ from src.fxvol.drift import feature_drift
 
 ROOT = Path(__file__).resolve().parent
 MODEL_PATH = Path(os.environ.get("MODEL_PATH", str(ROOT / "models" / "usd_pen_volatility.joblib")))
-app = FastAPI(title="USD/PEN Volatility Forecast", version="1.0.0")
+app = FastAPI(
+    title="Pronóstico de volatilidad USD/PEN",
+    version="1.0.0",
+    docs_url="/api/docs",
+    redoc_url="/api/redoc",
+    openapi_url="/api/openapi.json",
+)
 
 
 class PredictionRequest(BaseModel):
-    horizon_days: int = Field(default=5, ge=5, le=5)
+    horizonte_dias: int = Field(default=5, ge=5, le=5)
 
 
 @lru_cache(maxsize=1)
 def load_model():
     if not MODEL_PATH.exists():
-        raise FileNotFoundError(f"Model not found at {MODEL_PATH}")
+        raise FileNotFoundError(f"Modelo no encontrado en {MODEL_PATH}")
     return joblib.load(MODEL_PATH)
 
 
 @app.get("/health")
+@app.get("/api/health")
 def health():
     try:
         load_model()
     except Exception as exc:
-        raise HTTPException(503, "Model unavailable") from exc
-    return {"status": "ok", "pair": "USD/PEN"}
+        raise HTTPException(503, "Modelo no disponible") from exc
+    return {"estado": "ok", "par": "USD/PEN"}
 
 
 @app.get("/features")
+@app.get("/api/features")
 def features():
+    principales = []
+    for row in drift_table.head(5).to_dict("records"):
+        principales.append({
+            "variable": row["feature"],
+            "z_score": row["z_score"],
+            "z_absoluto": row["absolute_z"],
+            "drift": row["drifted"],
+        })
     return {
-        "pair": "USD/PEN",
-        "target": "annualized realized volatility over the next 5 trading days",
-        "source": "Yahoo Finance",
-        "external_inputs": ["VIX", "DXY", "WTI crude oil", "US 10-year Treasury yield"],
-        "request": {"horizon_days": 5},
+        "par": "USD/PEN",
+        "objetivo": "volatilidad realizada anualizada durante los próximos 5 días de trading",
+        "fuente": "Yahoo Finance",
+        "variables_externas": ["VIX", "DXY", "WTI petróleo", "rendimiento Treasury estadounidense a 10 años"],
+        "solicitud": {"horizonte_dias": 5},
     }
 
 
 @app.post("/predict")
+@app.post("/api/predict")
 def predict(request: PredictionRequest):
     try:
         current_data = download_market_data()
@@ -56,21 +73,22 @@ def predict(request: PredictionRequest):
         model = artifact["model"] if isinstance(artifact, dict) else artifact
         prediction = float(model.predict(build_feature_matrix(current_data).iloc[[-1]])[0])
     except Exception as exc:
-        raise HTTPException(503, f"Prediction unavailable: {exc}") from exc
+        raise HTTPException(503, f"Predicción no disponible: {exc}") from exc
     artifact = load_model()
     quantile = artifact.get("interval_quantile_90", 0.0) if isinstance(artifact, dict) else 0.0
     return {
-        "pair": "USD/PEN",
-        "horizon_days": 5,
-        "predicted_annualized_volatility": round(prediction, 4),
-        "predicted_annualized_volatility_pct": round(prediction * 100, 2),
-        "interval_90_lower_pct": round(max(0.0, prediction - quantile) * 100, 2),
-        "interval_90_upper_pct": round((prediction + quantile) * 100, 2),
-        "interpretation": "Expected annualized realized volatility of USD/PEN log returns over the next 5 trading days.",
+        "par": "USD/PEN",
+        "horizonte_dias": 5,
+        "volatilidad_anualizada_prevista": round(prediction, 4),
+        "volatilidad_anualizada_prevista_pct": round(prediction * 100, 2),
+        "intervalo_90_inferior_pct": round(max(0.0, prediction - quantile) * 100, 2),
+        "intervalo_90_superior_pct": round((prediction + quantile) * 100, 2),
+        "interpretacion": "Volatilidad realizada anualizada esperada de los retornos logarítmicos USD/PEN durante los próximos 5 días de trading.",
     }
 
 
 @app.get("/drift")
+@app.get("/api/drift")
 def drift():
     try:
         artifact = load_model()
@@ -79,11 +97,11 @@ def drift():
         drift_table = feature_drift(current_features, reference_stats)
         drifted = drift_table[drift_table["drifted"]]
     except Exception as exc:
-        raise HTTPException(503, f"Drift unavailable: {exc}") from exc
+        raise HTTPException(503, f"Monitoreo de drift no disponible: {exc}") from exc
     return {
-        "window_days": 60,
-        "threshold_absolute_z": 2.0,
-        "drifted_feature_count": int(len(drifted)),
-        "drifted_features": drifted["feature"].tolist(),
-        "top_features": drift_table.head(5).to_dict("records"),
+        "ventana_dias": 60,
+        "umbral_z_absoluto": 2.0,
+        "cantidad_variables_con_drift": int(len(drifted)),
+        "variables_con_drift": drifted["feature"].tolist(),
+        "variables_principales": principales,
     }
