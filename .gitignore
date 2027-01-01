@@ -1,5 +1,5 @@
-@'
 .venv/
+.venv312/
 __pycache__/
 *.py[cod]
 .pytest_cache/
@@ -7,4 +7,3 @@ __pycache__/
 .pytest-tmp/
 *.log
 .env
-'@ 
