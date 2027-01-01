@@ -1,0 +1,43 @@
+{
+  "pair": "USD/PEN",
+  "horizon_days": 5,
+  "target": "annualized realized volatility",
+  "observations": 7361,
+  "validation": {
+    "ridge": {
+      "rmse": 0.1015949026372844,
+      "mae": 0.08665824023577282
+    },
+    "random_forest": {
+      "rmse": 0.1018150023295035,
+      "mae": 0.08704046392687294
+    },
+    "gradient_boosting": {
+      "rmse": 0.09831035386969132,
+      "mae": 0.08335693880499914
+    },
+    "xgboost": {
+      "rmse": 0.09862151660024138,
+      "mae": 0.08377606273293892
+    }
+  },
+  "winner": "gradient_boosting",
+  "best_params": {
+    "learning_rate": 0.03,
+    "max_depth": 2,
+    "n_estimators": 100
+  },
+  "test": {
+    "rmse": 0.10558721489269296,
+    "mae": 0.08347195502137268
+  },
+  "baseline_21d_validation": {
+    "rmse": 0.10734927695021673,
+    "mae": 0.08948318056990162
+  },
+  "baseline_21d_test": {
+    "rmse": 0.08559380859036426,
+    "mae": 0.06635848886008298
+  },
+  "interval_quantile_90": 0.1431947429995014
+}
